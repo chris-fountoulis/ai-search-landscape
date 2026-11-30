@@ -194,3 +194,86 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
+import urllib.error
+import socket
+import time
+import urllib.request
+
+
+class Checker:
+    """Check URLs with fallback and rate limiting."""
+    def __init__(self, fetcher, per_host_delay=1.0, sleep=time.sleep, clock=time.time):
+        self.fetcher = fetcher
+        self.per_host_delay = per_host_delay
+        self.sleep = sleep
+        self.clock = clock
+        self.last_request = {}
+
+    def check(self, url):
+        """Check a URL with HEAD fallback and rate limiting."""
+        host = urllib.parse.urlparse(url).hostname
+        now = self.clock()
+        
+        # Rate limiting
+        if host in self.last_request:
+            elapsed = now - self.last_request[host]
+            if elapsed < self.per_host_delay:
+                self.sleep(self.per_host_delay - elapsed)
+        
+        self.last_request[host] = now
+        
+        # Try HEAD first
+        status, message = self.fetcher(url, "HEAD", 10)
+        
+        # If HEAD fails, try GET
+        if status == 405:
+            status, message = self.fetcher(url, "GET", 10)
+        
+        return {
+            "url": url,
+            "outcome": self.classify(status),
+            "method": "HEAD" if status != 405 else "GET",
+            "message": message
+        }
+
+    def classify(self, status):
+        """Classify HTTP status codes into outcomes."""
+        if 200 <= status < 400:
+            return "ok"
+        if 400 <= status < 500:
+            return "broken"
+        if 500 <= status < 600:
+            return "error"
+        return "blocked"
+
+
+def fetch(url, timeout=10):
+    """Fetch URL content with timeout handling and fallback."""
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as response:
+            return response.code, response.read()
+    except urllib.error.URLError as e:
+        if isinstance(e.reason, socket.timeout):
+            return "error", f"Timeout: {url}"
+        elif isinstance(e.reason, socket.gaierror):
+            return "error", f"DNS error: {url}"
+        return "error", f"Network error: {url}"
+    except Exception as e:
+        return "error", f"Unexpected error: {url}"
+
+
+def check_links_in_file(file_path):
+    """Check all URLs in a file."""
+    with open(file_path, 'r') as f:
+        content = f.read()
+    
+    # Simple regex to find URLs (basic pattern, can be enhanced)
+    import re
+    urls = re.findall(r'https?://[^\s<>"\']+', content)
+    
+    results = []
+    for url in urls:
+        status, message = fetch(url)
+        results.append((url, status, message))
+    
+    return results
