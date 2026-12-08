@@ -3,6 +3,7 @@ name: Monthly release
 # On the 1st of every month: if data, schema, tools or the site changed since the last tag,
 # bump the version, update CITATION.cff, README and CHANGELOG, tag and publish a GitHub release.
 # Zenodo archives every published release and mints a DOI for it.
+# If a tag on main has no GitHub release yet (an earlier run stopped half way), it publishes that one.
 # Kill switch: set the repository variable RELEASES_ENABLED to false.
 
 on:
@@ -19,8 +20,9 @@ concurrency:
 
 jobs:
   release:
-    if: vars.RELEASES_ENABLED != 'false'
+    if: vars.RELEASES_ENABLED != 'false' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -29,27 +31,46 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.13"
+      - name: Publish a tag that has no release yet
+        id: catchup
+        run: |
+          t=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*')
+          if ! gh release view "$t" >/dev/null 2>&1; then
+            v="${t#v}"
+            awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ && f {exit} f' CHANGELOG.md > release-notes.md
+            gh release create "$t" --title "$t" --notes-file release-notes.md --verify-tag
+            echo "done=1" >> "$GITHUB_OUTPUT"
+          fi
       - name: Tests and validation
+        if: steps.catchup.outputs.done != '1'
         run: |
           python -m unittest discover -s tests -t .
           python tools/validate.py
       - name: Prepare release
         id: prep
+        if: steps.catchup.outputs.done != '1'
         run: |
           out=$(python tools/release.py)
           echo "$out"
           v=$(printf '%s\n' "$out" | sed -n 's/^version=//p')
           echo "version=$v" >> "$GITHUB_OUTPUT"
-      - name: Rebuild, commit, tag and publish
+      - name: Rebuild and check
+        if: steps.prep.outputs.version != ''
+        run: |
+          python tools/build.py
+          python -m unittest discover -s tests -t .
+          python tools/validate.py
+          python tools/fmt.py --check
+          python tools/build.py --check
+      - name: Commit, tag and publish
         if: steps.prep.outputs.version != ''
         run: |
           v="${{ steps.prep.outputs.version }}"
-          python tools/build.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- . ':!release-notes.md'
+          git add -A
           git commit -m "release: v$v"
           git tag -a "v$v" -m "v$v"
-          git push origin HEAD:main "v$v"
+          git push --atomic origin HEAD:main "v$v"
           gh release create "v$v" --title "v$v" --notes-file release-notes.md --verify-tag
