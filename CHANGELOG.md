@@ -4,6 +4,19 @@ All notable changes to the data and the tools. Data editions follow the publishe
 
 ## [Unreleased]
 
+### Archiving and citation
+
+* Every release is now archived on Zenodo with its own DOI, so a specific edition of the data can be cited.
+* Releases are cut automatically on the 1st of each month when the data, schema, tools or site changed.
+* The citation metadata (CITATION.cff and .zenodo.json) is aligned and carries no personal contact details.
+
+### Site and README
+
+* The browser site footer links to the methodology and the publisher.
+* The README charts use the brand palette.
+
+No data values changed in this release.
+
 ## [0.2.0] - 2026-10-30
 
 ### Source audit, 2026-10-30
