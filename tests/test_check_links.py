@@ -43,11 +43,11 @@ class CheckLinksTests(unittest.TestCase):
             return (405, url) if method == "HEAD" else (200, url)
 
         clock = FakeClock()
-        checker = check_links.Checker(fetcher=fetcher, per_host_delay=1.5, sleep=clock.sleep, clock=clock.clock)
+        checker = check_links.CheckLinksChecker(fetcher=fetcher, per_host_delay=1.5, sleep=clock.sleep, clock=clock.clock)
         res = checker.check("https://a.example/x")
         self.assertEqual(calls, ["HEAD", "GET"])
-        self.assertEqual(res["outcome"], "ok")
-        self.assertEqual(res["method"], "GET")
+        self.assertEqual(res.outcome, "ok")
+        self.assertEqual(res.method, "GET")
         self.assertEqual(clock.slept, [1.5])  # second request to the same host waited its turn
 
     def test_dns_failure_stops_early(self):
