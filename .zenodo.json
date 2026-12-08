@@ -1,0 +1,23 @@
+{
+  "upload_type": "dataset",
+  "title": "AI Search Landscape: an open, sourced dataset of AI search optimization and AI agent companies",
+  "description": "<p>The structured dataset behind two Growth Of Influence studies: AI search optimization (GEO and AEO) companies and AI agent products. One record per company with headquarters, founded year, disclosed funding, acquisitions and listed prices, each figure with a source URL. Validated on every change; CSV and JSON builds in <code>dist/</code>.</p><p>Browse it at https://chris-fountoulis.github.io/ai-search-landscape/</p>",
+  "creators": [
+    {"name": "Fountoulis, Chris", "affiliation": "Growth Of Influence"}
+  ],
+  "license": "cc-by-4.0",
+  "access_right": "open",
+  "keywords": [
+    "generative engine optimization",
+    "answer engine optimization",
+    "AI search",
+    "AI agents",
+    "market map",
+    "open data"
+  ],
+  "related_identifiers": [
+    {"identifier": "https://github.com/chris-fountoulis/ai-search-landscape", "relation": "isSupplementTo", "scheme": "url"},
+    {"identifier": "https://growthofinfluence.com/ai-search-optimization-companies/", "relation": "isSupplementTo", "scheme": "url"},
+    {"identifier": "https://growthofinfluence.com/ai-agent-companies/", "relation": "isSupplementTo", "scheme": "url"}
+  ]
+}

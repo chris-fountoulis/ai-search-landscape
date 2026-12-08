@@ -1,0 +1,55 @@
+name: Monthly release
+
+# On the 1st of every month: if data, schema, tools or the site changed since the last tag,
+# bump the version, update CITATION.cff, README and CHANGELOG, tag and publish a GitHub release.
+# Zenodo archives every published release and mints a DOI for it.
+# Kill switch: set the repository variable RELEASES_ENABLED to false.
+
+on:
+  schedule:
+    - cron: "0 6 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: vars.RELEASES_ENABLED != 'false'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Tests and validation
+        run: |
+          python -m unittest discover -s tests -t .
+          python tools/validate.py
+      - name: Prepare release
+        id: prep
+        run: |
+          out=$(python tools/release.py)
+          echo "$out"
+          v=$(printf '%s\n' "$out" | sed -n 's/^version=//p')
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: Rebuild, commit, tag and publish
+        if: steps.prep.outputs.version != ''
+        run: |
+          v="${{ steps.prep.outputs.version }}"
+          python tools/build.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- . ':!release-notes.md'
+          git commit -m "release: v$v"
+          git tag -a "v$v" -m "v$v"
+          git push origin HEAD:main "v$v"
+          gh release create "v$v" --title "v$v" --notes-file release-notes.md --verify-tag
