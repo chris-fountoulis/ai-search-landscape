@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please report security issues privately by email to **chris@growthofinfluence.com**, not in a public issue. Include what you found, how to reproduce it and which file, workflow or page is affected. You will get an acknowledgement within five working days.
+Please report security issues privately with the **Report a vulnerability** button on the repository's Security tab (GitHub private vulnerability reporting), not in a public issue. Include what you found, how to reproduce it and which file, workflow or page is affected. You will get an acknowledgement within five working days.
 
 ## Scope
 

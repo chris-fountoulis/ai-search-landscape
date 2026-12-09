@@ -134,7 +134,7 @@ By contributing data you agree that it is published under [CC BY 4.0](LICENSE-DA
 
 ## Conduct
 
-This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md). Questions that are not corrections can go to chris@growthofinfluence.com.
+This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md). Questions that are not corrections can go in a new issue.
 
 ---
 
